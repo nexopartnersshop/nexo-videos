@@ -25,7 +25,7 @@ PAL = {
     'canopy':  ('#5E7F4F', 0.14), 'trunk':  ('#8A6447', 1),
     'steel':   ('#C4CAC6', 1), 'steel_d': ('#9FA7A2', 1), 'door':  ('#A9B6AE', 1),
     'pilar':   ('#5A3B24', 1), 'shelf':  ('#BE9B70', 1), 'slab':   ('#B3A894', 1),
-    'sky':     ('#DCE7E6', 0.55), 'person': ('#E9E2D3', 0.9), 'ledger': ('#7A4E2D', 1),
+    'sky':     ('#DCE7E6', 0.55), 'person': ('#6F6A60', 0.42), 'ledger': ('#7A4E2D', 1),
 }
 os.makedirs(OUT, exist_ok=True)
 
@@ -58,7 +58,7 @@ ST = {  # stroke width en mm de lamina
     'seen_bg':dict(sw=0.15, s=INK2, f=BG),
     'ground': dict(sw=0.08, s=INK2, f='none'),
     'slab':   dict(sw=0.35, s=INK, f='#8D897F'),
-    'person': dict(sw=0.12, s='#8A867D', f='none'),
+    'person': dict(sw=0.10, s='#5E5A52', f='none'),
     'frame':  dict(sw=0.35, s=INK, f='none'),
     'rule':   dict(sw=0.15, s=INK, f='none'),
     'rule_g': dict(sw=0.30, s=GREEN, f='none'),
@@ -78,10 +78,12 @@ ST = {  # stroke width en mm de lamina
 }
 
 LAYER_ORDER = [
-    'A-PAVIMENTO', 'A-JARDINERA', 'A-VEGETACION', 'A-MOBILIARIO', 'A-BARRA', 'A-EQUIPOS',
-    'A-MURO', 'A-TABIQUE', 'A-PILAR', 'A-PUERTA', 'A-PERGOLA-PROY', 'A-COPA',
+    'A-PAVIMENTO', 'R-SUELO', 'R-SOMBRAS', 'A-JARDINERA', 'R-JARDIN', 'A-VEGETACION', 'A-MOBILIARIO',
+    'A-BARRA', 'R-MADERA', 'A-EQUIPOS', 'R-SOMBRAS-ALTAS',
+    'A-MURO', 'A-TABIQUE', 'A-PILAR', 'A-PUERTA', 'A-PERGOLA-PROY', 'R-PERGOLA', 'R-ARBOL', 'A-COPA',
     'A-FRANJA', 'A-CORTE', 'A-COTAS', 'A-TEXTO',
-    'S-TERRENO', 'S-VISTA', 'S-COPA', 'S-PERSONAS', 'S-CORTADO', 'S-MURO', 'S-COTAS', 'S-TEXTO',
+    'R-S-CIELO', 'R-S-SUELO', 'S-TERRENO', 'S-VISTA', 'S-COPA', 'R-S-SOMBRA', 'S-PERSONAS', 'S-CORTADO',
+    'R-S-MAT', 'S-MURO', 'S-COTAS', 'S-TEXTO',
     'D-DIAGRAMA', 'D-FLUJOS', 'D-TEXTO', 'L-MARCO', 'L-TEXTO']
 
 
@@ -750,15 +752,22 @@ def svg_out(path):
     o.append('<pattern id="share" patternUnits="userSpaceOnUse" width="1.2" height="1.2" patternTransform="rotate(45)">'
              '<rect width="1.2" height="1.2" fill="#163A2C" fill-opacity="0.12"/>'
              '<line x1="0" y1="0" x2="0" y2="1.2" stroke="#163A2C" stroke-width="0.18"/></pattern>')
+    if COLOR:
+        o.extend(ILU.DEFS)
     o.append('</defs>')
     o.append(f'<rect id="fondo" width="420" height="297" fill="{BG}"/>')
     for lay in LAYER_ORDER:
         its = [it for it in items if it['layer'] == lay]
+        if COLOR and lay in ('A-VEGETACION', 'A-COPA', 'S-COPA'):
+            continue
         if not its:
             continue
         o.append(f'<g id="{lay}" inkscape:groupmode="layer" inkscape:label="{lay}">')
         for it in its:
             vw = it['view']
+            if it['kind'] == 'raw':
+                o.append(it['svg'])
+                continue
             if it['kind'] == 'text':
                 x, y = vw.p(*it['p'])
                 sz = it['size']
@@ -875,6 +884,9 @@ def dxf_out(path):
 
 
 SUF = '_color' if COLOR else ''
+if COLOR:
+    import ilustracion as ILU
+    ILU.build(globals())
 svg_out(os.path.join(OUT, f'PatioDeBarrio_A01{SUF}.svg'))
 if not COLOR:
     dxf_out(os.path.join(OUT, 'PatioDeBarrio_A01.dxf'))
