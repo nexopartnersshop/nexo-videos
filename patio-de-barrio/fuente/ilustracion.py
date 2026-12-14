@@ -5,12 +5,33 @@ arrojadas (sol desde arriba-izquierda), vetas de madera, tapiz, piedra, acero,
 jardineras con arbustos y gramineas, y el arbol conservado en planta y en elevacion.
 Todo es vectorial (degradados, transparencias y patrones), sin filtros rasterizados.
 """
-import math, random
+import math, random, os, base64
 from shapely.geometry import Polygon, box, Point, LineString
 from shapely.ops import unary_union
 from shapely import affinity
 
 DEFS = []
+TEXDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'texturas')
+_img, _tex = set(), {}
+
+
+def tex(name, v, size, rot=0, ext='jpg'):
+    """Patron con una textura real (Poly Haven, CC0). size = lado del mosaico en mm reales."""
+    key = (name, size, rot, v.s)
+    if key in _tex:
+        return _tex[key]
+    if name not in _img:
+        mime = 'jpeg' if ext == 'jpg' else 'png'
+        b = base64.b64encode(open(os.path.join(TEXDIR, f'{name}.{ext}'), 'rb').read()).decode()
+        DEFS.append(f'<image id="img_{name}" width="1" height="1" preserveAspectRatio="none" href="data:image/{mime};base64,{b}"/>')
+        _img.add(name)
+    w = size * v.s
+    i = uid('tx')
+    tr = f' patternTransform="rotate({rot})"' if rot else ''
+    DEFS.append(f'<pattern id="{i}" patternUnits="userSpaceOnUse" width="{w:.3f}" height="{w:.3f}"{tr}>'
+                f'<use href="#img_{name}" transform="scale({w:.3f})"/></pattern>')
+    _tex[key] = f'url(#{i})'
+    return _tex[key]
 _n = [0]
 
 
@@ -85,13 +106,20 @@ def jitter(hexc, rng, amt=6):
 
 
 # ----------------------------------------------------------------- materiales
-def wood(v, geom, light, dark, grain, axis='y', spacing=45, rng=None, outline=0.25, ink='#262523', op=1.0):
+def wood(v, geom, light, dark, grain, axis='y', spacing=45, rng=None, outline=0.25, ink='#262523', op=1.0, tx=None, tsize=1200):
     """Madera: degradado + vetas onduladas recortadas a la pieza."""
     rng = rng or random.Random(1)
     cid = clip(v, geom)
     x0, y0, x1, y1 = geom.bounds
     gr = lin([(0, light), (0.55, dark if False else light), (1, dark)], 0, 0, 1, 1)
     out = [f'<g clip-path="url(#{cid})"' + (f' opacity="{op}"' if op < 1 else '') + '>', path(v, geom, gr)]
+    if tx:
+        out.append(path(v, geom, tex(tx, v, tsize, 0 if axis == 'y' else 90)))
+        out.append(path(v, geom, lin([(0, '#FFF4DC', .22), (.5, '#FFF4DC', 0), (1, '#2A1A0C', .22)], 0, 0, 1, 1)))
+        out.append('</g>')
+        if outline:
+            out.append(path(v, geom, 'none', stroke=ink, sw=outline))
+        return ''.join(out)
     a0, a1, b0, b1 = (x0, x1, y0, y1) if axis == 'y' else (y0, y1, x0, x1)
     u = a0 + rng.uniform(0, spacing)
     ds = []
@@ -260,20 +288,26 @@ def build(G):
 
     # ---- pavimentos: baldosa 60x60 publico, 30x30 personal
     out = []
-    joint = '#C9BA9C'
+    joint = '#BFAE8E'
+    jts, sjts = [], []
     for x in range(0, W, 600):
         for y in range(0, L, 600):
             c = box(x + T % 600, y + T % 600, x + T % 600 + 600, y + T % 600 + 600)
             g = c.intersection(public)
             if not g.is_empty:
-                out.append(path(v, g, jitter('#E8DAC0', rng, 5), stroke=joint, sw=.09))
+                out.append(path(v, g, jitter('#E8DAC0', rng, 5)))
+                jts.append(g)
     sj = '#B8C1B8'
     for x in range(T, W, 300):
         for y in range(T, L, 300):
             g = box(x, y, x + 300, y + 300).intersection(staff)
             if not g.is_empty:
-                out.append(path(v, g, jitter('#D5DCD4', rng, 4), stroke=sj, sw=.07))
-    out.append(path(v, interior.difference(planters), speckle_pattern(['#8F7F66', '#FFFFFF', '#6E6252'], 2.2, 10, 11, .02, .05)))
+                out.append(path(v, g, jitter('#D5DCD4', rng, 4)))
+                sjts.append(g)
+    out.append(path(v, public, tex('piedra_publico', v, 1200), .62))
+    out.append(path(v, staff, tex('baldosa_personal', v, 900), .7))
+    out.append(''.join(path(v, g, 'none', stroke=joint, sw=.1) for g in jts))
+    out.append(''.join(path(v, g, 'none', stroke=sj, sw=.08) for g in sjts))
     # franja: muy sutil
     out.append(path(v, box(G['XFR0'], 0, G['XFR1'], G['FR_Y1']), '#163A2C', op=.045))
     # luz rasante: veladura cálida desde arriba-izquierda
@@ -345,9 +379,9 @@ def build(G):
     mulch = speckle_pattern(['#6B4F33', '#8A6A48', '#A88A62', '#4E3824', '#C2A77E'], 1.3, 26, 9, .05, .16, bg='#7E6243')
     out = []
     for pj in (J1, J3, J4):
-        out.append(path(v, pj, curb) + path(v, pj, concrete))
+        out.append(path(v, pj, curb) + path(v, pj, tex('hormigon', v, 1000)))
         soil = pj.buffer(-110, join_style=2)
-        out.append(path(v, soil, mulch) + path(v, soil, rad([(0, '#000', 0), (1, '#2A1E12', .35)], r=.75)))
+        out.append(path(v, soil, tex('mulch', v, 700)) + path(v, soil, rad([(0, '#000', 0), (1, '#2A1E12', .35)], r=.75)))
         out.append(path(v, soil, 'none', stroke='#6E6658', sw=.12) + path(v, pj, 'none', stroke='#262523', sw=.25))
     shrubs = [  # (x, y, r, tipo, flor)
         (650, 650, 360, 'dark', None), (1300, 520, 260, 'olive', ['#8F78B8', '#A48CC9']),
@@ -374,21 +408,21 @@ def build(G):
     wr = random.Random(5)
     walnut = ('#B07C50', '#8A5A35', '#5E3A1F')
     oak = ('#E2C497', '#CDA674', '#9C7448')
-    out.append(wood(v, box(T, Y0, XCB, Y1), *walnut, 'y', 40, wr))               # contrabarra
-    out.append(wood(v, box(XAIS, Y0, X_LEDGE, Y1), *walnut, 'y', 38, wr))        # cubierta trabajo
+    out.append(wood(v, box(T, Y0, XCB, Y1), *walnut, 'y', 40, wr, tx='nogal'))               # contrabarra
+    out.append(wood(v, box(XAIS, Y0, X_LEDGE, Y1), *walnut, 'y', 38, wr, tx='nogal'))        # cubierta trabajo
     stone = box(X_LEDGE, Y0, XBAR, Y1)
-    out.append(path(v, stone, lin([(0, '#F0E9DC'), (1, '#D8CDB9')], 0, 0, 1, 1)) +
-               path(v, stone, speckle_pattern(['#B9AE9A', '#A39784', '#FFFFFF', '#CDBFA6'], 1.2, 16, 4, .03, .09)) +
+    out.append(path(v, stone, tex('piedra_cubierta', v, 700)) +
+               path(v, stone, lin([(0, '#FFFFFF', .25), (1, '#000000', .08)], 0, 0, 1, 1)) +
                path(v, stone, 'none', stroke='#262523', sw=.25))
     out.append(f'<path d="{poly_d(v, [(X_BODY, Y0), (X_BODY, Y1)])}" stroke="#8C8272" stroke-width=".12" stroke-dasharray=".9 .6"/>')
     steel = lin([(0, '#E7EBE9'), (.5, '#B9C0BC'), (1, '#DDE2DF')], 0, 0, 1, 1)
     out.append(path(v, box(T, Y1, XCB, YL1), steel, stroke='#262523', sw=.25))
     out.append(path(v, box(2100, 8000, TABX[0], 9200), steel, stroke='#262523', sw=.25))
-    out.append(wood(v, box(T, 9200, 2100, 9600), '#D2B184', '#B48D5E', '#7E5A36', 'x', 60, wr))
+    out.append(wood(v, box(T, 9200, 2100, 9600), '#D2B184', '#B48D5E', '#7E5A36', 'x', 60, wr, tx='roble'))
     out.append(f'<path d="{poly_d(v, [(T, 9400), (2100, 9400)])}" stroke="#6E5235" stroke-width=".1"/>')
     for i, ty in enumerate(G['TABLES']):
         tb = Polygon(G['rrect'](G['TX0'], ty, G['TX1'], ty + 1200, 20))
-        out.append(wood(v, tb, *oak, 'y', 55, wr))
+        out.append(wood(v, tb, *oak, 'y', 55, wr, tx='roble'))
     # sillas verde bosque
     seat_g = rad([(0, '#3F7A5E'), (.6, '#235640'), (1, '#143326')], cx=.35, cy=.35, r=.8)
     for name, gm in obst.items():
@@ -396,7 +430,7 @@ def build(G):
             x0, y0, x1, y1 = gm.bounds
             seat = Polygon(G['rrect'](x0 + 50, y0, x1, y1, 45))
             back = Polygon(G['rrect'](x0, y0 + 15, x0 + 70, y1 - 15, 25))
-            out.append(path(v, seat, seat_g, stroke='#0E2219', sw=.25))
+            out.append(path(v, seat, tex('verde_silla', v, 900)) + path(v, seat, seat_g, .45, stroke='#0E2219', sw=.25))
             out.append(path(v, seat.buffer(-50), 'none', stroke='#5E9478', sw=.08, extra='stroke-opacity=".6"'))
             out.append(path(v, back, '#123024', stroke='#0E2219', sw=.25))
     # banqueta tapizada
@@ -404,19 +438,19 @@ def build(G):
     cush = [by0] + G['PIL_Y'][1:-1] + [by1]
     for a, b in zip(cush, cush[1:]):
         c_ = Polygon(G['rrect'](bx0 + 10, a + 15, bxr - 5, b - 15, 60))
-        out.append(path(v, c_, lin([(0, '#D88466'), (.5, '#C46A4A'), (1, '#9E4E36')], 0, 0, 1, 0), stroke='#5E2A1A', sw=.2))
+        out.append(path(v, c_, tex('tapiz_terracota', v, 600)) + path(v, c_, lin([(0, '#FFE2D0', .25), (.5, '#FFE2D0', 0), (1, '#3A1408', .3)], 0, 0, 1, 0), stroke='#5E2A1A', sw=.2))
         for yy in range(int(a) + 300, int(b) - 150, 300):  # capitoné
             out.append(circ(v, ((bx0 + bxr) / 2, yy), 18, '#7E3A26', .8))
         rb = Polygon(G['rrect'](bxr, a + 15, bxw - 10, b - 15, 30))
-        out.append(path(v, rb, lin([(0, '#A8553A'), (1, '#7A3A26')], 0, 0, 1, 0), stroke='#5E2A1A', sw=.2))
+        out.append(path(v, rb, tex('tapiz_terracota', v, 600)) + path(v, rb, '#3A1408', .35, stroke='#5E2A1A', sw=.2))
     raw('R-MADERA', ''.join(out))
 
     # ---- pergola real (vista superior, levemente translúcida)
     out = []
     pwood = lin([(0, '#B98A5A'), (1, '#8A5E37')], 0, 0, 0, 1)
     for y in G['JOISTS']:
-        out.append(path(v, box(px0, y - 30, px1, y + 30), pwood, .9, stroke='#4E3420', sw=.08))
-    out.append(path(v, box(5050, py0, 5150, py1), lin([(0, '#9A6A40'), (1, '#6E4826')], 0, 0, 1, 0), stroke='#3E2814', sw=.12))
+        out.append(path(v, box(px0, y - 30, px1, y + 30), tex('madera_pergola', v, 1500, 90), stroke='#4E3420', sw=.08))
+    out.append(path(v, box(5050, py0, 5150, py1), tex('madera_pergola', v, 1500), stroke='#3E2814', sw=.12))
     out.append(path(v, box(7700, py0, px1, py1), '#7A4E2D', stroke='#3E2814', sw=.1))
     raw('R-PERGOLA', ''.join(out))
 
@@ -438,7 +472,7 @@ def build_section(G, add):
     out.append(path(s, box(0, 0, W, 5300), lin([(0, '#F5F1E7', 0), (1, '#CFDFDF', .75)], 0, 0, 0, 1)))
     back = box(T, 0, W - T, 3400)
     stucco = speckle_pattern(['#C9B99C', '#FFFFFF', '#B8A78A'], 1.8, 14, 8, .03, .08)
-    out.append(path(s, back, lin([(0, '#EFE6D4'), (1, '#DCCFB7')], 0, 0, 0, 1)) + path(s, back, stucco))
+    out.append(path(s, back, tex('estuco', s, 2000)) + path(s, back, lin([(0, '#FFFFFF', .2), (1, '#5A4A30', .12)], 0, 0, 0, 1)))
     out.append(path(s, box(T, 3330, W - T, 3400), '#CDBFA5', stroke='#8C8170', sw=.1))     # albardilla
     out.append(path(s, box(T, 3260, W - T, 3330), '#3A2C1C', .08))
     # jardinera del fondo y arbustos en elevacion
@@ -480,7 +514,7 @@ def build_section(G, add):
     raw('R-S-CIELO', ''.join(out))
 
     # suelo: tierra y pavimento
-    out = [path(s, box(T, -400, W - T, -120), lin([(0, '#CDBB98'), (1, '#B39E7A')], 0, 0, 0, 1))]
+    out = [path(s, box(T, -400, W - T, -120), tex('tierra', s, 1000))]
     raw('R-S-SUELO', ''.join(out))
 
     # sombras de contacto
@@ -497,11 +531,11 @@ def build_section(G, add):
     walnut = ('#B07C50', '#8A5A35', '#5E3A1F')
     XCB, XAIS, XBAR, X_LEDGE, X_BODY = G['XCB'], G['XAIS'], G['XBAR'], G['X_LEDGE'], G['X_BODY']
     cb_ = Polygon([(T, 0), (700, 0), (700, 100), (760, 100), (760, 860), (XCB, 860), (XCB, 900), (T, 900)])
-    out.append(wood(s, cb_, *walnut, 'x', 70, wr, outline=.35))
+    out.append(wood(s, cb_, *walnut, 'x', 70, wr, outline=.35, tx='nogal'))
     bar = Polygon([(1850, 0), (X_BODY, 0), (X_BODY, 1060), (2350, 1060), (2350, 900), (XAIS, 900), (XAIS, 100), (1850, 100)])
-    out.append(wood(s, bar, *walnut, 'y', 45, wr, outline=.35))
+    out.append(wood(s, bar, *walnut, 'y', 45, wr, outline=.35, tx='nogal'))
     led = box(X_LEDGE, 1060, XBAR, 1100)
-    out.append(path(s, led, '#E9E1D2', stroke='#262523', sw=.35))
+    out.append(path(s, led, tex('piedra_cubierta', s, 700), stroke='#262523', sw=.35))
     out.append(path(s, box(XAIS, 860, 2350, 900), '#E9E1D2', stroke='#262523', sw=.2))
     for hs in (1480, 1880):
         out.append(wood(s, box(T, hs, 500, hs + 30), '#D2B184', '#B48D5E', '#7E5A36', 'x', 30, wr, outline=.25))
@@ -511,12 +545,12 @@ def build_section(G, add):
     out.append(path(s, Polygon([(xb + 40, 430), (xb + CH_D, 430), (xb + CH_D, 460), (xb + 40, 460)]), '#235640', stroke='#0E2219', sw=.3))
     out.append(path(s, Polygon([(xb + 10, 430), (xb + 50, 430), (xb + 20, 860), (xb - 20, 860)]), '#1A4434', stroke='#0E2219', sw=.3))
     TX0, TX1 = G['TX0'], G['TX1']
-    out.append(wood(s, box(TX0, 720, TX1, 750), '#E2C497', '#CDA674', '#9C7448', 'x', 15, wr, outline=.35))
+    out.append(wood(s, box(TX0, 720, TX1, 750), '#E2C497', '#CDA674', '#9C7448', 'x', 15, wr, outline=.35, tx='roble'))
     bx0, bxr, bxw = G['BQ'][:3]
     out.append(wood(s, Polygon([(bx0 + 50, 0), (bxw, 0), (bxw, 380), (bx0, 380), (bx0, 100), (bx0 + 50, 100)]),
-                    *walnut, 'x', 60, wr, outline=.3))
+                    *walnut, 'x', 60, wr, outline=.3, tx='nogal'))
     out.append(path(s, Polygon([(bx0, 380), (bxr, 380), (bxr, 450), (bx0, 450)]).buffer(15, join_style=1),
-                    lin([(0, '#D88466'), (1, '#A8553A')], 0, 0, 0, 1), stroke='#5E2A1A', sw=.3))
+                    tex('tapiz_terracota', s, 600), stroke='#5E2A1A', sw=.3))
     out.append(path(s, Polygon([(bxr, 450), (bxr + 50, 900), (bxw, 900), (bxw, 380), (bxr, 380)]),
-                    lin([(0, '#B85E40'), (1, '#8A4430')], 0, 0, 1, 0), stroke='#5E2A1A', sw=.3))
+                    tex('tapiz_terracota', s, 600), stroke='#5E2A1A', sw=.3))
     raw('R-S-MAT', ''.join(out))
