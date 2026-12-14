@@ -1,0 +1,49 @@
+OK    Cadena x@-350.0: parciales 2,80+2,40+2,80 = 8,00 (general 8,00)
+OK    Cadena x@-700.0: parciales 8,00 = 8,00 (general 8,00)
+OK    Cadena y@-350.0: parciales 0,20+1,80+4,80+2,90+2,10+0,20 = 12,00 (general 12,00)
+OK    Cadena y@-700.0: parciales 12,00 = 12,00 (general 12,00)
+OK    Cadena y@8350.0: parciales 0,20+1,80+1,20+0,60+1,20+0,60+1,20+0,60+1,20+3,20+0,20 = 12,00 (general 12,00)
+OK    Cadena x@5160: parciales 0,60+1,00+0,80+0,60+1,60+0,75+0,80+0,80+0,65 = 7,60 (general 7,60)
+OK    Cadena x@-800: parciales 0,20+0,60+1,00+0,80+0,60+1,60+1,05+0,50+0,80+0,65+0,20 = 8,00 (general 8,00)
+OK    Cadena y@-350.0: parciales 0,90+0,20+1,30+1,00 = 3,40 (general 3,40)
+OK    Cadena y@8350.0: parciales 0,45+0,30+1,85+0,25+0,20+0,35 = 3,40 (general 3,40)
+OK    Franja libre: 1,60 m de ancho, de y=0,00 a y=9,70
+OK    Franja libre no invadida por: J1
+OK    Franja libre no invadida por: J3
+OK    Franja libre no invadida por: J4
+OK    Franja libre no invadida por: barra
+OK    Franja libre no invadida por: contrabarra
+OK    Franja libre no invadida por: apoyo
+OK    Franja libre no invadida por: M1
+OK    Franja libre no invadida por: M2
+OK    Franja libre no invadida por: M3
+OK    Franja libre no invadida por: M4
+OK    Franja libre no invadida por: silla M1-1
+OK    Franja libre no invadida por: silla M1-2
+OK    Franja libre no invadida por: silla M2-1
+OK    Franja libre no invadida por: silla M2-2
+OK    Franja libre no invadida por: silla M3-1 (retirada)
+OK    Franja libre no invadida por: silla M3-2
+OK    Franja libre no invadida por: silla M4-1
+OK    Franja libre no invadida por: silla M4-2
+OK    Franja libre no invadida por: banqueta
+OK    Franja libre no invadida por: pilar y=1,70
+OK    Franja libre no invadida por: pilar y=3,50
+OK    Franja libre no invadida por: pilar y=5,30
+OK    Franja libre no invadida por: pilar y=7,10
+OK    Franja libre no invadida por: pilar y=8,90
+OK    Franja libre no invadida por: hoja abierta P1 hoja izq.
+OK    Franja libre no invadida por: hoja abierta P1 hoja der.
+OK    Franja libre no invadida por: hoja abierta P2 personal
+OK    Franja libre no invadida por: hoja abierta P3 cocina
+OK    Franja libre no invadida por: hoja abierta P4 SS.HH.
+OK    P1: durante la maniobra las hojas barren la franja; quedan retenidas a 90° fuera de ella
+OK    Paso de trabajo entre caras: 1,00
+OK    Ancho de barra (caras terminadas, con cubierta de atención): 0,80
+OK    Espacio libre entre mesas: 0,60, 0,60, 0,60
+OK    Borde de franja a respaldo de silla retirada: 0,75
+OK    Borde de franja a cara de pilar: 0,20
+OK    Paso libre en P1 con hojas abiertas: 2,32
+OK    Corte A–A (y=4,20) atraviesa: M2, banqueta, barra, contrabarra, silla M2-1
+OK    El plano de corte no coincide con una costanera (se ve la siguiente en vista)
+OK    La silla cortada en A–A es la M2-1, en uso, igual que en planta
