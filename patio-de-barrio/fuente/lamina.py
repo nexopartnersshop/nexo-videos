@@ -13,6 +13,20 @@ import ezdxf
 from ezdxf.enums import TextEntityAlignment
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
+COLOR = len(sys.argv) > 2 and sys.argv[2] == 'color'
+# Paleta de materiales (version ilustrada). (relleno, opacidad)
+PAL = {
+    'floor':   ('#E9DDC6', 1), 'staff':  ('#D9E0D9', 1), 'franja': ('#163A2C', 0.07),
+    'wall':    ('#2E3430', 1), 'part':   ('#4A524C', 1),
+    'walnut':  ('#9C6841', 1), 'walnut_d': ('#7A4E2D', 1), 'stone':  ('#E3DACA', 1),
+    'oak':     ('#D7B588', 1), 'chair':  ('#1F4A38', 1), 'chair_b': ('#163A2C', 1),
+    'banq':    ('#C46A4A', 1), 'banq_b': ('#9E4E36', 1),
+    'soil':    ('#B39A78', 1), 'plant':  ('#7E9A5F', 1), 'plant_c': ('#4F6B3F', 1),
+    'canopy':  ('#5E7F4F', 0.14), 'trunk':  ('#8A6447', 1),
+    'steel':   ('#C4CAC6', 1), 'steel_d': ('#9FA7A2', 1), 'door':  ('#A9B6AE', 1),
+    'pilar':   ('#5A3B24', 1), 'shelf':  ('#BE9B70', 1), 'slab':   ('#B3A894', 1),
+    'sky':     ('#DCE7E6', 0.55), 'person': ('#E9E2D3', 0.9), 'ledger': ('#7A4E2D', 1),
+}
 os.makedirs(OUT, exist_ok=True)
 
 # ------------------------------------------------------------------ estilo
@@ -50,6 +64,7 @@ ST = {  # stroke width en mm de lamina
     'rule_g': dict(sw=0.30, s=GREEN, f='none'),
     'gfill':  dict(sw=0.0, s='none', f=GREEN),
     'trunk':  dict(sw=0.35, s=INK, f=BG),
+    'fill_only': dict(sw=0, s='none', f='none'),
     # diagrama
     'd_wall': dict(sw=0.25, s=INK, f='#6E6A62'),
     'd_obj':  dict(sw=0.08, s='#8A867D', f='#E4DFD3'),
@@ -94,16 +109,16 @@ def add(view, kind, layer, style, **kw):
     items.append(dict(view=view, kind=kind, layer=layer, style=style, **kw))
 
 
-def poly(v, layer, style, pts, closed=True):
-    add(v, 'poly', layer, style, pts=list(pts), closed=closed)
+def poly(v, layer, style, pts, closed=True, m=None):
+    add(v, 'poly', layer, style, pts=list(pts), closed=closed, m=m)
 
 
 def line(v, layer, style, a, b):
     poly(v, layer, style, [a, b], closed=False)
 
 
-def rect(v, layer, style, x0, y0, x1, y1, r=0):
-    poly(v, layer, style, rrect(x0, y0, x1, y1, r))
+def rect(v, layer, style, x0, y0, x1, y1, r=0, m=None):
+    poly(v, layer, style, rrect(x0, y0, x1, y1, r), m=m)
 
 
 def rrect(x0, y0, x1, y1, r=0, n=4):
@@ -117,8 +132,8 @@ def rrect(x0, y0, x1, y1, r=0, n=4):
     return pts
 
 
-def circle(v, layer, style, c, r):
-    add(v, 'circle', layer, style, c=c, r=r)
+def circle(v, layer, style, c, r, m=None):
+    add(v, 'circle', layer, style, c=c, r=r, m=m)
 
 
 def arc(v, layer, style, c, r, a0, a1):
@@ -224,6 +239,12 @@ obst = {}  # obstaculos fisicos en planta (para controles)
 # ---------------------------------------------------------------- planta
 v = PLAN
 # pavimento 0,60 x 0,60
+if COLOR:
+    rect(v, 'A-PAVIMENTO', 'fill_only', T, T, W - T, L - T, m='floor')
+    rect(v, 'A-PAVIMENTO', 'fill_only', VANO[0], 0, VANO[1], T, m='floor')
+    rect(v, 'A-PAVIMENTO', 'fill_only', XCB, Y_BAR0, XAIS, Y_BAR1, m='staff')
+    rect(v, 'A-PAVIMENTO', 'fill_only', T, Y_BAR1, TABX[0], Y_AP1 - 100, m='staff')
+    rect(v, 'A-PAVIMENTO', 'fill_only', XFR0, 0, XFR1, FR_Y1, m='franja')
 for x in range(T + 600, W - T, 600):
     line(v, 'A-PAVIMENTO', 'hatch', (x, T), (x, L - T))
 for y in range(T + 600, L - T, 600):
@@ -238,31 +259,31 @@ J4 = [(T, Y_AP1), (5400, Y_AP1), (5400, 11200), (W - T, 11200), (W - T, L - T), 
 for name, pj, inner in (('J1', J1, [(XAIS - 100, T), (XAIS - 100, Y_BAR0 - 100), (T, Y_BAR0 - 100)]),
                         ('J3', J3, [(5500, T), (5500, 700), (W - T, 700)]),
                         ('J4', J4, [(T, Y_AP1 + 150), (5250, Y_AP1 + 150), (5250, 11350), (W - T, 11350)])):
-    poly(v, 'A-JARDINERA', 'planter', pj)
+    poly(v, 'A-JARDINERA', 'planter', pj, m='soil')
     poly(v, 'A-JARDINERA', 'fine', inner, closed=False)
     obst[name] = Polygon(pj)
 for c, r in [((700, 700), 320), ((1300, 1500), 240), ((550, 1600), 180), ((1350, 600), 220),
              ((6000, 500), 220), ((6700, 480), 200), ((7350, 500), 230),
              ((900, 10400), 330), ((1700, 11100), 300), ((2600, 10500), 260), ((5900, 11500), 230),
              ((6750, 11500), 200), ((7450, 11500), 220), ((1000, 11350), 220)]:
-    circle(v, 'A-VEGETACION', 'fine_bg', c, r)
-    circle(v, 'A-VEGETACION', 'fine', c, r * 0.35)
+    circle(v, 'A-VEGETACION', 'fine_bg', c, r, m='plant')
+    circle(v, 'A-VEGETACION', 'fine', c, r * 0.35, m='plant_c')
 
 # barra y contrabarra
-rect(v, 'A-BARRA', 'med', T, Y_BAR0, XCB, Y_BAR1)                 # contrabarra
-rect(v, 'A-BARRA', 'med', T, Y_BAR1, XCB, Y_LAV1)                 # meson de lavado
-rect(v, 'A-BARRA', 'med', XAIS, Y_BAR0, X_BODY, Y_BAR1)           # cuerpo barra
-rect(v, 'A-BARRA', 'med', X_LEDGE, Y_BAR0, XBAR, Y_BAR1)          # cubierta de atencion
+rect(v, 'A-BARRA', 'med', T, Y_BAR0, XCB, Y_BAR1, m='walnut')                 # contrabarra
+rect(v, 'A-BARRA', 'med', T, Y_BAR1, XCB, Y_LAV1, m='steel')                 # meson de lavado
+rect(v, 'A-BARRA', 'med', XAIS, Y_BAR0, X_BODY, Y_BAR1, m='walnut')           # cuerpo barra
+rect(v, 'A-BARRA', 'med', X_LEDGE, Y_BAR0, XBAR, Y_BAR1, m='stone')          # cubierta de atencion
 line(v, 'A-BARRA', 'hidden', (X_BODY, Y_BAR0), (X_BODY, Y_BAR1))  # cara cuerpo bajo voladizo
 obst['barra'] = box(XAIS, Y_BAR0, XBAR, Y_BAR1)
 obst['contrabarra'] = box(T, Y_BAR0, XCB, Y_LAV1)
 # equipos
-rect(v, 'A-EQUIPOS', 'fine_bg', 1900, 2330, 2150, 2620, 30)       # caja
-rect(v, 'A-EQUIPOS', 'fine_bg', 1880, 4300, 2190, 4700, 40)       # bacha barra
+rect(v, 'A-EQUIPOS', 'fine_bg', 1900, 2330, 2150, 2620, 30, m='steel_d')       # caja
+rect(v, 'A-EQUIPOS', 'fine_bg', 1880, 4300, 2190, 4700, 40, m='steel')       # bacha barra
 rect(v, 'A-EQUIPOS', 'fine', 1930, 4350, 2140, 4650, 30)
 circle(v, 'A-EQUIPOS', 'fine', (2035, 4500), 25)
-rect(v, 'A-EQUIPOS', 'fine_bg', 270, 4250, 720, 4950, 30)         # cafetera
-rect(v, 'A-EQUIPOS', 'fine_bg', 270, 6900, 730, 7300, 40)         # bacha lavado
+rect(v, 'A-EQUIPOS', 'fine_bg', 270, 4250, 720, 4950, 30, m='steel_d')         # cafetera
+rect(v, 'A-EQUIPOS', 'fine_bg', 270, 6900, 730, 7300, 40, m='steel_d')         # bacha lavado
 rect(v, 'A-EQUIPOS', 'fine', 320, 6950, 680, 7250, 30)
 circle(v, 'A-EQUIPOS', 'fine', (500, 7100), 25)
 rect(v, 'A-EQUIPOS', 'hidden', 240, 7340, 770, 7770)              # lavavajillas bajo cubierta
@@ -272,21 +293,21 @@ for i, (y, lab) in enumerate(((2475, 'caja'), (4500, 'bebidas'), (6200, 'entrega
     text(v, 'A-TEXTO', ((X_LEDGE + XBAR) / 2, y), lab, size=1.5, rot=90, valign='mid', color=INK2)
 
 # apoyo
-rect(v, 'A-MOBILIARIO', 'med', 2100, 8000, TABX[0], 9200)         # meson retiro de vajilla
-rect(v, 'A-MOBILIARIO', 'med', T, 9200, 2100, 9600)               # estanteria
+rect(v, 'A-MOBILIARIO', 'med', 2100, 8000, TABX[0], 9200, m='steel')         # meson retiro de vajilla
+rect(v, 'A-MOBILIARIO', 'med', T, 9200, 2100, 9600, m='shelf')               # estanteria
 line(v, 'A-MOBILIARIO', 'fine', (T, 9400), (2100, 9400))
 obst['apoyo'] = box(T, Y_BAR1, TABX[1], Y_AP1)
 
 # comedor
 for i, ty in enumerate(TABLES):
-    rect(v, 'A-MOBILIARIO', 'med', TX0, ty, TX1, ty + 1200, 20)
+    rect(v, 'A-MOBILIARIO', 'med', TX0, ty, TX1, ty + 1200, 20, m='oak')
     text(v, 'A-TEXTO', ((TX0 + TX1) / 2, ty + 600), f'M{i + 1}', size=2.0, valign='mid', weight=500)
     obst[f'M{i+1}'] = box(TX0, ty, TX1, ty + 1200)
 
 
 def chair(xb, yc, tag):
-    rect(v, 'A-MOBILIARIO', 'med', xb + 50, yc - CH_W / 2, xb + CH_D, yc + CH_W / 2, 45)
-    rect(v, 'A-MOBILIARIO', 'med', xb, yc - CH_W / 2 + 15, xb + 70, yc + CH_W / 2 - 15, 25)
+    rect(v, 'A-MOBILIARIO', 'med', xb + 50, yc - CH_W / 2, xb + CH_D, yc + CH_W / 2, 45, m='chair')
+    rect(v, 'A-MOBILIARIO', 'med', xb, yc - CH_W / 2 + 15, xb + 70, yc + CH_W / 2 - 15, 25, m='chair_b')
     obst[tag] = box(xb, yc - CH_W / 2, xb + CH_D, yc + CH_W / 2)
 
 
@@ -296,7 +317,8 @@ for i, ty in enumerate(TABLES):
         xb = CH_OUT if (f'M{i+1}', j + 1) == RETIRED else CH_USE
         chair(xb, ty + off, f'silla M{i+1}-{j+1}' + (' (retirada)' if xb == CH_OUT else ''))
 bx0, bxr, bxw, by0, by1 = BQ
-rect(v, 'A-MOBILIARIO', 'med', bx0, by0, bxw, by1)
+rect(v, 'A-MOBILIARIO', 'med', bx0, by0, bxw, by1, m='banq')
+rect(v, 'A-MOBILIARIO', 'med', bxr, by0, bxw, by1, m='banq_b')
 line(v, 'A-MOBILIARIO', 'med', (bxr, by0), (bxr, by1))
 for y in PIL_Y[1:-1]:
     line(v, 'A-MOBILIARIO', 'fine', (bx0, y), (bxr, y))
@@ -317,14 +339,14 @@ P1 = [(VANO[0], 0), (VANO[0], T), (T, T), (T, Y_P3[0]), (0, Y_P3[0]), (0, 0)]
 P2 = [(0, Y_P3[1]), (T, Y_P3[1]), (T, L - T), (W - T, L - T), (W - T, Y_P4[1]), (W, Y_P4[1]), (W, L), (0, L)]
 P3 = [(W, Y_P4[0]), (W - T, Y_P4[0]), (W - T, T), (VANO[1], T), (VANO[1], 0), (W, 0)]
 for pw in (P1, P2, P3):
-    poly(v, 'A-MURO', 'wall', pw)
+    poly(v, 'A-MURO', 'wall', pw, m='wall')
 # tabiques apoyo (e = 0,10)
-rect(v, 'A-TABIQUE', 'part', TABX[0], Y_BAR1, TABX[1], Y_P2[0])
+rect(v, 'A-TABIQUE', 'part', TABX[0], Y_BAR1, TABX[1], Y_P2[0], m='part')
 poly(v, 'A-TABIQUE', 'part', [(TABX[0], Y_P2[1]), (TABX[1], Y_P2[1]), (TABX[1], Y_AP1), (T, Y_AP1),
-                              (T, Y_AP1 - 100), (TABX[0], Y_AP1 - 100)])
+                              (T, Y_AP1 - 100), (TABX[0], Y_AP1 - 100)], m='part')
 # pilares 0,20 x 0,20
 for y in PIL_Y:
-    rect(v, 'A-PILAR', 'part', PIL_X[0], y - 100, PIL_X[1], y + 100)
+    rect(v, 'A-PILAR', 'part', PIL_X[0], y - 100, PIL_X[1], y + 100, m='pilar')
     obst[f'pilar y={fmt(y)}'] = box(PIL_X[0], y - 100, PIL_X[1], y + 100)
 
 # puertas (hojas abiertas + abatimiento)
@@ -338,7 +360,7 @@ doors = {
     'P4 SS.HH.': ((W - T - 900, Y_P4[1] - 40, W - T, Y_P4[1]), ((W - T, Y_P4[1]), 900, 180, 270)),
 }
 for name, (lr, (c, r, a0, a1)) in doors.items():
-    rect(v, 'A-PUERTA', 'leaf', *lr)
+    rect(v, 'A-PUERTA', 'leaf', *lr, m='door')
     arc(v, 'A-PUERTA', 'swing', c, r, a0, a1)
     obst['hoja abierta ' + name] = box(*lr)
 
@@ -352,7 +374,10 @@ for i in range(72):
 cl = LineString(cloud + [cloud[0]]).intersection(box(0, 0, W, L))
 for g in getattr(cl, 'geoms', [cl]):
     poly(v, 'A-COPA', 'canopy', list(g.coords), closed=False)
-circle(v, 'A-VEGETACION', 'trunk', TREE, 200)
+if COLOR:
+    cp = Polygon(cloud).intersection(box(0, 0, W, L))
+    poly(v, 'A-COPA', 'fill_only', list(cp.exterior.coords), m='canopy')
+circle(v, 'A-VEGETACION', 'trunk', TREE, 200, m='trunk')
 circle(v, 'A-VEGETACION', 'fine', TREE, 120)
 
 # franja libre (criterio)
@@ -434,10 +459,10 @@ for g in gl:
     c = g.intersection(box(T, -400, W - T, -120))
     if not c.is_empty and c.geom_type == 'LineString':
         line(s, 'S-TERRENO', 'ground', *list(c.coords))
-rect(s, 'S-CORTADO', 'slab', T, -120, W - T, 0)
+rect(s, 'S-CORTADO', 'slab', T, -120, W - T, 0, m='slab')
 # muros medianeros
 for x0 in (0, W - T):
-    rect(s, 'S-MURO', 'wall', x0, -400, x0 + T, 3400)
+    rect(s, 'S-MURO', 'wall', x0, -400, x0 + T, 3400, m='wall')
 # en vista: tabique apoyo, jardinera, arbol, pilar, costanera
 H_TAB = 2400
 rect(s, 'S-VISTA', 'seen', TABX[0], 1100, TABX[1], H_TAB)
@@ -450,48 +475,48 @@ for i in range(90):
     a = 2 * math.pi * i / 90
     rx, ry = 2500 * (1 + 0.04 * math.sin(11 * a)), 1150 * (1 + 0.05 * math.sin(7 * a + .5))
     canopy.append((4000 + rx * math.cos(a), 3750 + ry * math.sin(a)))
-poly(s, 'S-COPA', 'canopy', canopy)
+poly(s, 'S-COPA', 'canopy', canopy, m='canopy')
 poly(s, 'S-COPA', 'seen_bg', [(3820, 450), (3850, 2300), (3400, 3000), (3470, 3040), (3900, 2500),
                               (3960, 3200), (4040, 3200), (4100, 2500), (4600, 3000), (4660, 2950),
-                              (4150, 2300), (4180, 450)])
-rect(s, 'S-VISTA', 'seen_bg', PIL_X[0], 0, PIL_X[1], 2600)       # pilar en y=5,30
-rect(s, 'S-VISTA', 'seen_bg', PERG[0], 2850, W - T, 3050)  # costanera en vista
+                              (4150, 2300), (4180, 450)], m='trunk')
+rect(s, 'S-VISTA', 'seen_bg', PIL_X[0], 0, PIL_X[1], 2600, m='pilar')       # pilar en y=5,30
+rect(s, 'S-VISTA', 'seen_bg', PERG[0], 2850, W - T, 3050, m='walnut')  # costanera en vista
 # personas de escala
 def person(xc, hgt=1750):
     f = hgt / 1750
     pts = [(-90, 0), (-110, 820), (-190, 860), (-215, 1420), (-120, 1500), (-60, 1520), (-60, 1560),
            (60, 1560), (60, 1520), (120, 1500), (215, 1420), (190, 860), (110, 820), (90, 0), (20, 0),
            (0, 760), (-20, 0)]
-    poly(s, 'S-PERSONAS', 'person', [(xc + x * f, y * f) for x, y in pts])
-    circle(s, 'S-PERSONAS', 'person', (xc, 1650 * f), 110 * f)
+    poly(s, 'S-PERSONAS', 'person', [(xc + x * f, y * f) for x, y in pts], m='person')
+    circle(s, 'S-PERSONAS', 'person', (xc, 1650 * f), 110 * f, m='person')
 person(4450)
 person(1300, 1700)
 # cortado: contrabarra
-poly(s, 'S-CORTADO', 'fcut', [(T, 0), (700, 0), (700, 100), (760, 100), (760, 860), (XCB, 860), (XCB, 900), (T, 900)])
+poly(s, 'S-CORTADO', 'fcut', [(T, 0), (700, 0), (700, 100), (760, 100), (760, 860), (XCB, 860), (XCB, 900), (T, 900)], m='walnut')
 for hs in (1480, 1880):
-    rect(s, 'S-CORTADO', 'fcut', T, hs, 500, hs + 30)
+    rect(s, 'S-CORTADO', 'fcut', T, hs, 500, hs + 30, m='shelf')
 # barra
 poly(s, 'S-CORTADO', 'fcut', [(1850, 0), (X_BODY, 0), (X_BODY, 1060), (XBAR, 1060), (XBAR, 1100),
                               (X_LEDGE, 1100), (X_LEDGE, 1060), (2350, 1060), (2350, 900), (XAIS, 900),
-                              (XAIS, 100), (1850, 100)])
+                              (XAIS, 100), (1850, 100)], m='walnut')
 line(s, 'S-CORTADO', 'fine', (XAIS, 860), (2350, 860))
 circle(s, 'S-CORTADO', 'med', (2560, 200), 25)
 line(s, 'S-CORTADO', 'fine', (X_BODY, 200), (2535, 200))
 # silla en uso (M2-1), mesa M2, banqueta
 xb = CH_USE
-poly(s, 'S-CORTADO', 'fcut', [(xb + 40, 430), (xb + CH_D, 430), (xb + CH_D, 460), (xb + 40, 460)])
-poly(s, 'S-CORTADO', 'fcut', [(xb + 10, 430), (xb + 50, 430), (xb + 20, 860), (xb - 20, 860)])
+poly(s, 'S-CORTADO', 'fcut', [(xb + 40, 430), (xb + CH_D, 430), (xb + CH_D, 460), (xb + 40, 460)], m='chair')
+poly(s, 'S-CORTADO', 'fcut', [(xb + 10, 430), (xb + 50, 430), (xb + 20, 860), (xb - 20, 860)], m='chair')
 for lx in (xb + 30, xb + CH_D - 40):
     rect(s, 'S-VISTA', 'seen', lx, 0, lx + 25, 430)
-rect(s, 'S-CORTADO', 'fcut', TX0, 720, TX1, 750)
+rect(s, 'S-CORTADO', 'fcut', TX0, 720, TX1, 750, m='oak')
 for lx in (TX0 + 50, TX1 - 90):
     rect(s, 'S-VISTA', 'seen', lx, 0, lx + 40, 720)
 poly(s, 'S-CORTADO', 'fcut', [(bx0 + 50, 0), (bxw, 0), (bxw, 900), (bxr + 50, 900), (bxr, 450),
-                              (bx0, 450), (bx0, 100), (bx0 + 50, 100)])
+                              (bx0, 450), (bx0, 100), (bx0 + 50, 100)], m='banq')
 line(s, 'S-CORTADO', 'fine', (bx0, 380), (bxr, 380))
 # pergola cortada: viga sobre pilares y solera en muro
-rect(s, 'S-CORTADO', 'part', 5050, 2600, 5150, 2850)
-rect(s, 'S-CORTADO', 'part', 7700, 2850, W - T, 3050)
+rect(s, 'S-CORTADO', 'part', 5050, 2600, 5150, 2850, m='pilar')
+rect(s, 'S-CORTADO', 'part', 7700, 2850, W - T, 3050, m='ledger')
 # franja en el corte
 line(s, 'S-COTAS', 'axis', (XFR0, 0), (XFR0, 2200))
 line(s, 'S-COTAS', 'axis', (XFR1, 0), (XFR1, 2200))
@@ -634,11 +659,19 @@ text(g, 'L-TEXTO', (262, ry0 + 21.6), 'ANTEPROYECTO CONCEPTUAL · NO CONSTRUIDO'
 T_((222, ry0 + 28.5), 'Ejercicio conceptual en un recinto supuesto de 8,00 × 12,00 m', 1.75)
 T_((222, ry0 + 31.3), '(96 m² brutos; 7,60 × 11,60 m interiores). No es levantamiento ni', 1.75)
 T_((222, ry0 + 34.1), 'proyecto para permisos. Referencia espacial: render del concepto.', 1.75)
-T_((222, ry0 + 39.5), 'Simbología', 1.9, weight=600, color=GREEN)
+T_((222, ry0 + 39.5), 'Paleta de materiales' if COLOR else 'Simbología', 1.9, weight=600, color=GREEN)
 sy = ry0 + 43
+MATS = (('walnut', 'nogal · barra'), ('stone', 'piedra · atención'), ('steel', 'acero inox.'),
+        ('oak', 'roble · mesas'), ('chair', 'sillas verde bosque'), ('banq', 'tapiz terracota'),
+        ('floor', 'baldosa · público'), ('staff', 'baldosa · personal'), ('plant', 'jardineras'))
+if COLOR:
+    for i, (mk, lbl) in enumerate(MATS):
+        cx_, cy_ = 222 + (i % 3) * 27, sy + (i // 3) * 3.6
+        rect(g, 'L-MARCO', 'fine', cx_, cy_ - 1.5, cx_ + 4, cy_ + 0.5, m=mk)
+        T_((cx_ + 5.2, cy_ + 0.2), lbl, 1.5)
 for i, (st_, lbl) in enumerate((('wall', 'muro / pilar cortado'), ('med_nf', 'mobiliario, carpintería'),
                                 ('proj', 'pérgola proyectada'), ('axis', 'franja libre (criterio)'),
-                                ('canopy', 'copa del árbol'), ('hidden', 'bajo cubierta / puesto PT'))):
+                                ('canopy', 'copa del árbol'), ('hidden', 'bajo cubierta / puesto PT'))[:0 if COLOR else 6]):
     cx_, cy_ = 222 + (i % 2) * 42, sy + (i // 2) * 3.6
     if st_ == 'wall':
         rect(g, 'L-MARCO', 'wall', cx_, cy_ - 1.1, cx_ + 7, cy_ + 0.3)
@@ -650,7 +683,7 @@ fields = [('LÁMINA', 'Planta general · Corte A–A · Flujos'),
           ('FORMATO', 'A3 horizontal · imprimir al 100 %'),
           ('UNIDADES', 'cotas en m entre caras terminadas'),
           ('', 'dibujo en mm · alturas propuestas'),
-          ('FECHA', 'diciembre 2026 · versión 01')]
+          ('FECHA', 'diciembre 2026 · versión 01' + (' · ilustrada' if COLOR else ''))]
 fy = ry0 + 5
 for lbl, val in fields:
     if lbl:
@@ -751,6 +784,11 @@ def svg_out(path):
             a = f'stroke="{sty["s"]}" stroke-width="{sty["sw"]}" fill="{sty["f"]}"'
             if sty['sw'] == 0:
                 a = f'stroke="none" fill="{sty["f"]}"'
+            mat = it.get('m')
+            if COLOR and mat in PAL:
+                fc, fo = PAL[mat]
+                a = a.replace(f'fill="{sty["f"]}"', f'fill="{fc}"' + (f' fill-opacity="{fo}"' if fo < 1 else ''))
+                sty = dict(sty, f=fc)
             if 'd' in sty:
                 a += f' stroke-dasharray="{sty["d"]}"'
             a += f' stroke-linecap="{sty.get("cap", "butt")}" stroke-linejoin="miter" stroke-miterlimit="4"'
@@ -836,8 +874,10 @@ def dxf_out(path):
     doc.saveas(path)
 
 
-svg_out(os.path.join(OUT, 'PatioDeBarrio_A01.svg'))
-dxf_out(os.path.join(OUT, 'PatioDeBarrio_A01.dxf'))
+SUF = '_color' if COLOR else ''
+svg_out(os.path.join(OUT, f'PatioDeBarrio_A01{SUF}.svg'))
+if not COLOR:
+    dxf_out(os.path.join(OUT, 'PatioDeBarrio_A01.dxf'))
 with open(os.path.join(OUT, 'control_geometrico.txt'), 'w', encoding='utf-8') as fh:
     for ok, msg in checks:
         fh.write(('OK    ' if ok else 'FALLA ') + msg + '\n')

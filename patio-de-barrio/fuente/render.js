@@ -2,8 +2,8 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 (async () => {
-  const dir = path.resolve(process.argv[2]);
-  const svg = fs.readFileSync(path.join(dir, 'PatioDeBarrio_A01.svg'), 'utf8').replace(/^<\?xml[^>]*>/, '');
+  const dir = path.resolve(process.argv[2]); const base = process.argv[3] || 'PatioDeBarrio_A01';
+  const svg = fs.readFileSync(path.join(dir, base + '.svg'), 'utf8').replace(/^<\?xml[^>]*>/, '');
   const font = path.join(__dirname, 'fonts', 'Jost-var.ttf');
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
     @font-face{font-family:Jost;src:url("file://${font}");font-weight:100 900}
@@ -26,7 +26,7 @@ const fs = require('fs'), path = require('path');
   });
   console.log('Jost cargada:', fam, '| rotulos:', over.n, '| solapes:', over.out.length);
   over.out.forEach(x => console.log('  SOLAPE', x));
-  await p.screenshot({ path: path.join(dir, 'PatioDeBarrio_A01_vista_previa.png'), fullPage: false });
-  await p.pdf({ path: path.join(dir, 'PatioDeBarrio_A01.pdf'), width: '420mm', height: '297mm', printBackground: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+  await p.screenshot({ path: path.join(dir, base + '_vista_previa.png'), fullPage: false });
+  await p.pdf({ path: path.join(dir, base + '.pdf'), width: '420mm', height: '297mm', printBackground: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
   await b.close(); fs.unlinkSync(tmp);
 })();
