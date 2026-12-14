@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patio de Barrio - lamina A-01 de anteproyecto conceptual.
+"""Patio de Barrio (bar en Copiapo) - lamina A-01 de anteproyecto conceptual.
 
 Genera, desde una unica geometria en milimetros:
   * SVG editable A3 (420 x 297 mm, capas por tipo de linea)
@@ -25,7 +25,7 @@ PAL = {
     'canopy':  ('#5E7F4F', 0.14), 'trunk':  ('#8A6447', 1),
     'steel':   ('#C4CAC6', 1), 'steel_d': ('#9FA7A2', 1), 'door':  ('#A9B6AE', 1),
     'pilar':   ('#5A3B24', 1), 'shelf':  ('#BE9B70', 1), 'slab':   ('#B3A894', 1),
-    'sky':     ('#DCE7E6', 0.55), 'person': ('#6F6A60', 0.42), 'ledger': ('#7A4E2D', 1),
+    'sky':     ('#DCE7E6', 0.55), 'person': ('#141413', 1), 'ledger': ('#7A4E2D', 1),
 }
 os.makedirs(OUT, exist_ok=True)
 
@@ -58,7 +58,7 @@ ST = {  # stroke width en mm de lamina
     'seen_bg':dict(sw=0.15, s=INK2, f=BG),
     'ground': dict(sw=0.08, s=INK2, f='none'),
     'slab':   dict(sw=0.35, s=INK, f='#8D897F'),
-    'person': dict(sw=0.10, s='#5E5A52', f='none'),
+    'person': dict(sw=0.0, s='none', f='#262523'),
     'frame':  dict(sw=0.35, s=INK, f='none'),
     'rule':   dict(sw=0.15, s=INK, f='none'),
     'rule_g': dict(sw=0.30, s=GREEN, f='none'),
@@ -483,16 +483,16 @@ poly(s, 'S-COPA', 'seen_bg', [(3820, 450), (3850, 2300), (3400, 3000), (3470, 30
                               (4150, 2300), (4180, 450)], m='trunk')
 rect(s, 'S-VISTA', 'seen_bg', PIL_X[0], 0, PIL_X[1], 2600, m='pilar')       # pilar en y=5,30
 rect(s, 'S-VISTA', 'seen_bg', PERG[0], 2850, W - T, 3050, m='walnut')  # costanera en vista
-# personas de escala
-def person(xc, hgt=1750):
-    f = hgt / 1750
-    pts = [(-90, 0), (-110, 820), (-190, 860), (-215, 1420), (-120, 1500), (-60, 1520), (-60, 1560),
-           (60, 1560), (60, 1520), (120, 1500), (215, 1420), (190, 860), (110, 820), (90, 0), (20, 0),
-           (0, 760), (-20, 0)]
-    poly(s, 'S-PERSONAS', 'person', [(xc + x * f, y * f) for x, y in pts], m='person')
-    circle(s, 'S-PERSONAS', 'person', (xc, 1650 * f), 110 * f, m='person')
-person(4450)
-person(1300, 1700)
+# personas de escala: siluetas de personas reales vectorizadas (fuente/personas, ver vectorizar.py)
+import json as _json
+SIL = _json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'personas', 'siluetas.json')))
+def person(nombre, xc, flip=False):
+    sg = -1 if flip else 1
+    for ring in SIL[nombre]['rings']:
+        poly(s, 'S-PERSONAS', 'person', [(xc + sg * x, y) for x, y in ring], m='person')
+person('barman', 1300)                     # paso de trabajo, detras de la barra
+person('clienta_barra', 2930, flip=True)   # clienta en la atencion, mirando a la barra
+person('cliente_camina', 4050)             # cliente recorriendo la franja libre
 # cortado: contrabarra
 poly(s, 'S-CORTADO', 'fcut', [(T, 0), (700, 0), (700, 100), (760, 100), (760, 860), (XCB, 860), (XCB, 900), (T, 900)], m='walnut')
 for hs in (1480, 1880):
@@ -654,7 +654,7 @@ line(g, 'L-MARCO', 'rule', (306, ry0), (306, 289))
 line(g, 'L-MARCO', 'rule', (370, ry0), (370, 289))
 line(g, 'L-MARCO', 'rule', (306, 272), (412, 272))
 T_((222, ry0 + 9), 'PATIO DE BARRIO', 6.4, weight=600, color=GREEN, ls=0.6)
-T_((222, ry0 + 14.5), 'Bar de patio con comedor bajo pérgola', 2.4, color=INK2)
+T_((222, ry0 + 14.5), 'Bar en Copiapó · patio con comedor bajo pérgola', 2.4, color=INK2)
 rect(g, 'L-MARCO', 'gfill', 222, ry0 + 17.5, 302, ry0 + 23.5)
 text(g, 'L-TEXTO', (262, ry0 + 21.6), 'ANTEPROYECTO CONCEPTUAL · NO CONSTRUIDO', size=2.35, anchor='middle',
      weight=600, color=BG, halo=False, ls=0.15)
@@ -744,7 +744,7 @@ def svg_out(path):
     o.append('<?xml version="1.0" encoding="UTF-8"?>')
     o.append('<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
              'width="420mm" height="297mm" viewBox="0 0 420 297">')
-    o.append('<title>Patio de Barrio · A-01 · Anteproyecto conceptual · No construido</title>')
+    o.append('<title>Patio de Barrio · Bar en Copiapó · A-01 · Anteproyecto conceptual · No construido</title>')
     o.append('<defs><style>text{font-family:%s;font-kerning:normal}'
              '.h{paint-order:stroke;stroke:%s;stroke-width:0.55;stroke-linejoin:round}</style>' % (FONT, BG))
     o.append('<pattern id="soil" patternUnits="userSpaceOnUse" width="1.6" height="1.6">'

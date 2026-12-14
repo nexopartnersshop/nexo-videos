@@ -14,3 +14,4 @@ Todas las texturas provienen de **Poly Haven** (https://polyhaven.com) y están 
 | mulch.jpg | yellow_flower_mulch |
 | tierra.jpg | farm_soil |
 | piedra_cubierta.jpg | marble_01 (recorte) |
+| hormigon_encofrado.jpg | wood_textured_concrete (hormigón con huella de encofrado de tablas; bandejón en el corte) |

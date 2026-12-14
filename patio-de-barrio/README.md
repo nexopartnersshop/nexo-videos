@@ -22,3 +22,5 @@ Todos los assets externos son de **Poly Haven** y tienen licencia **CC0**:
 - **Árbol y plantas**: jacaranda y arbustos. Son modelos 3D reales renderizados en planta y en alzado, no dibujados a mano. Están en `fuente/vegetacion/` y sus créditos en `fuente/vegetacion/CREDITOS.md`.
 
 En el PDF, las texturas y la vegetación son imágenes embebidas a su resolución nativa. Los muros, cotas, textos y mobiliario siguen siendo vectoriales.
+
+**Personas:** son siluetas reales entregadas por el cliente, vectorizadas (`fuente/personas/`). En el corte aparecen un barman en el paso de trabajo, una clienta en la atención y un cliente recorriendo la franja libre.

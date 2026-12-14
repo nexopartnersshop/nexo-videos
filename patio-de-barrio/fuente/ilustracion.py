@@ -499,14 +499,27 @@ def build_section(G, add):
     out.append(path(s, box(T, 3330, W - T, 3400), '#CDBFA5', stroke='#8C8170', sw=.1))     # albardilla
     out.append(path(s, box(T, 3260, W - T, 3330), '#3A2C1C', .08))
     # jardinera del fondo y arbustos en elevacion
-    for a, b, yb in ((T, 5400, 0), (5400, W - T, 0)):
-        out.append(path(s, box(a, 0, b, 450), lin([(0, '#D9D2C4'), (1, '#BDB5A6')], 0, 0, 0, 1), stroke='#6E6658', sw=.12))
-    # plantas del fondo y jacaranda en elevacion (modelos Poly Haven CC0, vista lateral ortogonal)
+    # jacaranda y plantas del fondo en elevacion (modelos Poly Haven CC0, vista lateral ortogonal).
+    # El arbol va opaco pero aclarado hacia el tono del muro (perspectiva aerea): se lee detras sin transparencias.
+    out.append(png(s, 'jacaranda_alzado_fondo', 4000, 300, 5200, ax=.53, ay=1))
     for x, w, nm in ((650, 900, 'fern_02_side_0'), (1450, 600, 'shrub_01_side_1'), (2300, 760, 'shrub_02_side_0'),
                      (5150, 560, 'shrub_01_side_8'), (5900, 860, 'fern_02_side_1'), (6750, 640, 'shrub_02_side_1'),
                      (7450, 560, 'shrub_01_side_7')):
         out.append(png(s, nm, x, 450, w, op=.8, ay=1))
-    out.append(png(s, 'jacaranda_alzado', 4000, 440, 5200, op=.45, ax=.53, ay=1))
+    # bandejon / jardinera del fondo en elevacion: hormigon visto con huella de encofrado de tablas
+    # (Poly Haven wood_textured_concrete, CC0). Se vela hacia el fondo para leerse detras del plano de corte.
+    for a, b in ((T, 5400), (5400, W - T)):
+        jb = box(a, 0, b, 450)
+        out.append(path(s, jb, '#CFC7B8') + path(s, jb, tex('hormigon_encofrado', s, 1200, 90)))
+        out.append(path(s, jb, lin([(0, '#FFFFFF', .10), (1, '#3A2C1C', .18)], 0, 0, 0, 1)))
+        out.append(path(s, jb, '#F5F1E7', .10))                                  # velo de fondo (atras del corte)
+        out.append(path(s, box(a, 420, b, 450), '#B7AE9E', .9))                  # canto superior
+        out.append(path(s, box(a, 400, b, 420), '#3A2C1C', .10))                 # sombra bajo canto
+        out.append(path(s, jb, 'none', stroke='#6E6658', sw=.12))
+        for yt in (150, 300):                                                     # tablas del encofrado (15 cm)
+            out.append(f'<path d="{poly_d(s, [(a, yt), (b, yt)])}" stroke="#5E574B" stroke-width=".05" stroke-opacity=".55"/>')
+        for xj in range(int(a) + 1200, int(b) - 200, 1200):                      # juntas de hormigonado
+            out.append(f'<path d="{poly_d(s, [(xj, 0), (xj, 450)])}" stroke="#6E6658" stroke-width=".06" stroke-opacity=".6"/>')
     raw('R-S-CIELO', ''.join(out))
 
     # suelo: tierra y pavimento
