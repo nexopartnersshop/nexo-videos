@@ -1,0 +1,109 @@
+OK    Cadena x@-525.0: parciales 3,20+1,50+5,30 = 10,00 (general 10,00)
+OK    Cadena x@-975.0: parciales 10,00 = 10,00 (general 10,00)
+OK    Cadena y@-525.0: parciales 3,55+7,45+0,15+4,75+0,15+1,95 = 18,00 (general 18,00)
+OK    Cadena y@-975.0: parciales 18,00 = 18,00 (general 18,00)
+OK    Cadena y@10525.0: parciales 0,10+1,80+1,80+1,80+1,80+0,15 = 7,45 (general 7,45)
+OK    Cadena y@10525.0: parciales 3,65+0,15+2,85 = 6,65 (general 6,65)
+OK    Cadena x@10300: parciales 0,60+1,00+0,80+0,60+1,50+0,60+1,10+0,60+1,30+1,50 = 9,60 (general 9,60)
+OK    Cadena x@15700: parciales 0,80+1,20+2,40+1,80 = 6,20 (general 6,20)
+OK    Cadena x@-850: parciales 0,20+0,60+1,00+0,80+0,60+1,50+0,60+1,10+0,60+1,30+1,50+0,20 = 10,00 (general 10,00)
+OK    Cadena y@-525.0: parciales 1,10+2,50+0,30+0,15 = 4,05 (general 4,05)
+OK    Cadena y@10525.0: parciales 0,45+0,30+0,35+2,50 = 3,60 (general 3,60)
+OK    Ruta: 1,50 longitudinal y 1,20 transversal hasta P4 (baños)
+OK    Ruta accesible no invadida por: jardinera terraza
+OK    Ruta accesible no invadida por: mesa terraza 1
+OK    Ruta accesible no invadida por: silla terraza 1a
+OK    Ruta accesible no invadida por: silla terraza 1b
+OK    Ruta accesible no invadida por: mesa terraza 2
+OK    Ruta accesible no invadida por: silla terraza 2a
+OK    Ruta accesible no invadida por: silla terraza 2b
+OK    Ruta accesible no invadida por: mesa terraza 3
+OK    Ruta accesible no invadida por: silla terraza 3a
+OK    Ruta accesible no invadida por: silla terraza 3b
+OK    Ruta accesible no invadida por: mesa terraza 4
+OK    Ruta accesible no invadida por: silla terraza 4a
+OK    Ruta accesible no invadida por: silla terraza 4b
+OK    Ruta accesible no invadida por: mesa terraza 5
+OK    Ruta accesible no invadida por: silla terraza 5a
+OK    Ruta accesible no invadida por: silla terraza 5b
+OK    Ruta accesible no invadida por: mesa terraza 6
+OK    Ruta accesible no invadida por: silla terraza 6a
+OK    Ruta accesible no invadida por: silla terraza 6b
+OK    Ruta accesible no invadida por: mesa terraza 7
+OK    Ruta accesible no invadida por: silla terraza 7a
+OK    Ruta accesible no invadida por: silla terraza 7b
+OK    Ruta accesible no invadida por: mesa terraza 8
+OK    Ruta accesible no invadida por: silla terraza 8a
+OK    Ruta accesible no invadida por: silla terraza 8b
+OK    Ruta accesible no invadida por: barra
+OK    Ruta accesible no invadida por: caja
+OK    Ruta accesible no invadida por: contrabarra
+OK    Ruta accesible no invadida por: meson despacho
+OK    Ruta accesible no invadida por: piso barra y=5,65
+OK    Ruta accesible no invadida por: piso barra y=6,25
+OK    Ruta accesible no invadida por: piso barra y=6,85
+OK    Ruta accesible no invadida por: piso barra y=7,45
+OK    Ruta accesible no invadida por: piso barra y=8,05
+OK    Ruta accesible no invadida por: piso barra y=8,65
+OK    Ruta accesible no invadida por: piso barra y=9,25
+OK    Ruta accesible no invadida por: mesa comunitaria
+OK    Ruta accesible no invadida por: piso comunitaria 5000-5450
+OK    Ruta accesible no invadida por: piso comunitaria 6700-5450
+OK    Ruta accesible no invadida por: piso comunitaria 5000-6050
+OK    Ruta accesible no invadida por: piso comunitaria 6700-6050
+OK    Ruta accesible no invadida por: piso comunitaria 5000-6650
+OK    Ruta accesible no invadida por: piso comunitaria 6700-6650
+OK    Ruta accesible no invadida por: piso comunitaria 5000-7250
+OK    Ruta accesible no invadida por: piso comunitaria 6700-7250
+OK    Ruta accesible no invadida por: piso comunitaria 5000-7850
+OK    Ruta accesible no invadida por: piso comunitaria 6700-7850
+OK    Ruta accesible no invadida por: piso comunitaria 5000-8450
+OK    Ruta accesible no invadida por: piso comunitaria 6700-8450
+OK    Ruta accesible no invadida por: piso comunitaria 5000-9050
+OK    Ruta accesible no invadida por: piso comunitaria 6700-9050
+OK    Ruta accesible no invadida por: box 1
+OK    Ruta accesible no invadida por: box 2
+OK    Ruta accesible no invadida por: box 3
+OK    Ruta accesible no invadida por: box 4
+OK    Ruta accesible no invadida por: macetero (5100, 3950)
+OK    Ruta accesible no invadida por: macetero (5850, 9500)
+OK    Ruta accesible no invadida por: linea caliente
+OK    Ruta accesible no invadida por: isla
+OK    Ruta accesible no invadida por: lavamanos banos
+OK    Ruta accesible no invadida por: hoja abierta P1 hoja izq.
+OK    Ruta accesible no invadida por: hoja abierta P1 hoja der.
+OK    Ruta accesible no invadida por: hoja abierta P2 despacho
+OK    Ruta accesible no invadida por: hoja abierta P3 cocina
+OK    Ruta accesible no invadida por: hoja abierta P4 banos
+OK    Ruta accesible no invadida por: hoja abierta P5 universal
+OK    Ruta accesible no invadida por: hoja abierta P6 WC
+OK    Ruta accesible no invadida por: hoja abierta P7 patio
+OK    Ruta accesible no invadida por: hoja abierta P8 camara
+OK    Ruta accesible no invadida por: hoja abierta P9 bodega
+OK    Ruta accesible no invadida por: hoja abierta P10 vestidor
+OK    Ruta accesible no invadida por: hoja abierta P12 bodega terraza
+OK    Ruta accesible no invadida por: hoja abierta P11 WC personal
+OK    Ruta accesible no invadida por: hoja porton 8200
+OK    Ruta accesible no invadida por: hoja porton 9700
+OK    Paso de trabajo tras la barra: 1,00
+OK    Pasillo de boxes: 1,30
+OK    Cocina: pasillo línea caliente–isla 1,20
+OK    Cocina: isla a muro de cámaras 1,80 (apertura de P8 incluida)
+OK    Baño universal: círculo de giro Ø1,50 dentro del recinto
+OK    Baño universal: giro Ø1,50 libre de WC y lavamanos
+OK    Recorrido de abastecimiento (0,60 libre) sin chocar macetero ni contenedores
+OK    Abastecimiento sin cruzar comedor ni baños
+OK    Corte A–A (y=6,20) atraviesa: barra, box 2, contrabarra, mesa comunitaria, piso barra y=6,25, piso comunitaria 5000-6050, piso comunitaria 6700-6050
+OK    7 pisos de barra dentro del largo de la barra
+OK    Terraza: 8 mesas y 16 sillas, todas móviles
+OK    Bodega de terraza: rack para 8 mesas plegadas y 2 pilas de 8 sillas
+OK    Bodega de terraza: mobiliario guardado dentro del recinto
+OK    Bodega de terraza: maniobra libre de 0,70 frente a P12
+OK    Terraza: mesas y sillas fuera del paso de acceso de 1,50
+OK    Terraza: mobiliario dentro del antejardín y fuera de la jardinera
+OK    Terraza: mesas y sillas sin traslapes
+OK    Deck: pasillo central de servicio 0,90
+OK    Deck: separación entre filas de mesas 0,30 (sillas a los costados)
+OK    Relación comedor/producción 0.61 dentro del rango de referencia
+
+Superficies: {"comedor": 69.24, "terraza": 31.2, "cocina": 32.81, "apoyo": 12.3, "banos": 11.86, "patio": 9.26, "puestos": 53, "ratio": 0.61}
