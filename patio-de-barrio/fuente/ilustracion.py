@@ -2,8 +2,8 @@
 
 Agrega sobre la geometria tecnica: pavimentos con piezas y variacion de tono, sombras
 arrojadas (sol desde arriba-izquierda), vetas de madera, tapiz, piedra, acero,
-jardineras con arbustos y gramineas, y el arbol conservado en planta y en elevacion.
-Todo es vectorial (degradados, transparencias y patrones), sin filtros rasterizados.
+jardineras y arbol conservado con vegetacion real (Poly Haven CC0, renders ortogonales en fuente/vegetacion).
+Lineas, cotas y textos siguen vectoriales; texturas y vegetacion son imagenes CC0 embebidas.
 """
 import math, random, os, base64
 from shapely.geometry import Polygon, box, Point, LineString
@@ -16,22 +16,58 @@ _img, _tex = set(), {}
 
 
 def tex(name, v, size, rot=0, ext='jpg'):
-    """Patron con una textura real (Poly Haven, CC0). size = lado del mosaico en mm reales."""
-    key = (name, size, rot, v.s)
-    if key in _tex:
-        return _tex[key]
+    """Textura real (Poly Haven, CC0). size = lado del mosaico en mm reales.
+    Devuelve un marcador que path() convierte en mosaico de <use> recortado a la pieza
+    (no se usa <pattern>: Chromium lo rasteriza a pagina completa al exportar PDF)."""
     if name not in _img:
         mime = 'jpeg' if ext == 'jpg' else 'png'
         b = base64.b64encode(open(os.path.join(TEXDIR, f'{name}.{ext}'), 'rb').read()).decode()
         DEFS.append(f'<image id="img_{name}" width="1" height="1" preserveAspectRatio="none" href="data:image/{mime};base64,{b}"/>')
         _img.add(name)
+    return f'TEX|{name}|{size}|{rot}'
+
+
+def tiles(v, geom, marker, op=1.0):
+    _, name, size, rot = marker.split('|')
+    size, rot = float(size), float(rot)
+    cid = clip(v, geom)
+    x0, y0, x1, y1 = geom.bounds
     w = size * v.s
-    i = uid('tx')
-    tr = f' patternTransform="rotate({rot})"' if rot else ''
-    DEFS.append(f'<pattern id="{i}" patternUnits="userSpaceOnUse" width="{w:.3f}" height="{w:.3f}"{tr}>'
-                f'<use href="#img_{name}" transform="scale({w:.3f})"/></pattern>')
-    _tex[key] = f'url(#{i})'
-    return _tex[key]
+    out = [f'<g clip-path="url(#{cid})"' + (f' opacity="{op}"' if op < 1 else '') + '>']
+    gx = x0
+    while gx < x1:
+        gy = y0
+        while gy < y1:
+            px, py = v.p(gx, gy + size)
+            r = f' rotate({rot:.0f},{w / 2:.3f},{w / 2:.3f})' if rot else ''
+            out.append(f'<use href="#img_{name}" transform="translate({px:.3f},{py:.3f}){r} scale({w:.3f})"/>')
+            gy += size
+        gx += size
+    out.append('</g>')
+    return ''.join(out)
+
+VEGDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vegetacion')
+_png = {}
+
+
+def png(v, name, x, y, w, rot=0, op=1.0, ax=.5, ay=.5, flip=False):
+    """Inserta un PNG real (vegetacion Poly Haven CC0 renderizada en ortogonal).
+    (x, y) en mm del modelo; w = ancho real en mm; (ax, ay) = punto de anclaje en fraccion de la imagen
+    (0,0 = arriba-izquierda). La imagen se define una vez y se reutiliza con <use>."""
+    if name not in _png:
+        from PIL import Image
+        fn = os.path.join(VEGDIR, f'{name}.png')
+        iw, ih = Image.open(fn).size
+        b = base64.b64encode(open(fn, 'rb').read()).decode()
+        DEFS.append(f'<image id="veg_{name}" width="1" height="1" preserveAspectRatio="none" href="data:image/png;base64,{b}"/>')
+        _png[name] = ih / iw
+    W_ = w * v.s
+    H_ = W_ * _png[name]
+    px, py = v.p(x, y)
+    fl = ' scale(-1,1)' if flip else ''
+    return (f'<use href="#veg_{name}" opacity="{op:.2f}" transform="translate({px:.3f},{py:.3f}) rotate({rot:.1f}){fl} '
+            f'translate({-ax * W_:.3f},{-ay * H_:.3f}) scale({W_:.3f},{H_:.3f})"/>')
+
 _n = [0]
 
 
@@ -59,6 +95,9 @@ def path(v, geom, fill, op=1.0, stroke='none', sw=0.0, extra=''):
     d = pd(v, geom)
     if not d:
         return ''
+    if fill.startswith('TEX|'):
+        t = tiles(v, geom, fill, op)
+        return t + (path(v, geom, 'none', stroke=stroke, sw=sw) if stroke != 'none' else '')
     o = f' fill-opacity="{op}"' if op < 1 else ''
     s = f' stroke="{stroke}" stroke-width="{sw}"' if stroke != 'none' else ''
     return f'<path d="{d}" fill="{fill}"{o}{s} fill-rule="evenodd" {extra}/>'
@@ -345,62 +384,47 @@ def build(G):
     perg = [box(5050, py0, 5150, py1)] + [box(px0, y - 30, px1, y + 30) for y in G['JOISTS']]
     for pg in perg:
         high.append(affinity.translate(pg, K * 3000, -K * 3000))
-    # arbol
-    tree_rng = random.Random(21)
+    # arbol: jacaranda real (modelo 3D Poly Haven CC0, vista superior ortogonal)
     tx, ty = G['TREE']
-    br = []
-    for i in range(7):
-        a = 2 * math.pi * i / 7 + tree_rng.uniform(-.3, .3)
-        ln = 1500 + tree_rng.uniform(0, 500)
-        pts = [(tx, ty)]
-        for t in (.35, .7, 1):
-            pts.append((tx + ln * t * math.cos(a + .25 * math.sin(t * 5 + i)), ty + ln * t * math.sin(a + .25 * math.sin(t * 5 + i))))
-        br.append(f'<path d="{poly_d(v, pts)}" fill="none" stroke="#4E3B28" stroke-width="{.55 - .04 * i:.2f}" stroke-linecap="round" stroke-opacity=".85"/>')
-        for t in (.45, .75):
-            bx_, by_ = tx + ln * t * math.cos(a), ty + ln * t * math.sin(a)
-            for sgn in (-1, 1):
-                aa = a + sgn * tree_rng.uniform(.4, .8)
-                l2 = ln * .32
-                br.append(f'<path d="{poly_d(v, [(bx_, by_), (bx_ + l2 * math.cos(aa), by_ + l2 * math.sin(aa))])}" stroke="#4E3B28" stroke-width=".2" stroke-linecap="round" stroke-opacity=".8"/>')
-    br.append(circ(v, (tx, ty), 230, '#5A4330'))
-    tree_svg, tree_blob = canopy(v, tx, ty, 2250, tree_rng, 'green', n=150, specks=14, lobes=(.09, .16),
-                                 spread=.9, branches=''.join(br))
-    high.append(affinity.translate(tree_blob, K * 4200, -K * 4200).buffer(80))
+    TREE_W = 5000
     floor = interior
     H = unary_union(high).intersection(floor)
     Lw = unary_union(low).intersection(floor).difference(H)
     sh = '#3A2C1C'
     raw('R-SOMBRAS', path(v, Lw.buffer(40), sh, .07) + path(v, Lw, sh, .17))
     raw('R-SOMBRAS-ALTAS', path(v, H.buffer(60), sh, .06) + path(v, H, sh, .18))
+    cid0 = clip(v, floor)
+    raw('R-SOMBRAS-ALTAS', f'<g clip-path="url(#{cid0})">' +
+        png(v, 'jacaranda_planta_sombra', tx + K * 4200, ty - K * 4200, TREE_W, op=.8) + '</g>')
 
     # ---- jardineras: borde de hormigón + tierra/mulch + plantas
     curb = '#CFC8BA'
-    concrete = speckle_pattern(['#9E978A', '#FFFFFF', '#7F786C'], 1.4, 12, 5, .02, .05)
-    mulch = speckle_pattern(['#6B4F33', '#8A6A48', '#A88A62', '#4E3824', '#C2A77E'], 1.3, 26, 9, .05, .16, bg='#7E6243')
     out = []
     for pj in (J1, J3, J4):
         out.append(path(v, pj, curb) + path(v, pj, tex('hormigon', v, 1000)))
         soil = pj.buffer(-110, join_style=2)
         out.append(path(v, soil, tex('mulch', v, 700)) + path(v, soil, rad([(0, '#000', 0), (1, '#2A1E12', .35)], r=.75)))
         out.append(path(v, soil, 'none', stroke='#6E6658', sw=.12) + path(v, pj, 'none', stroke='#262523', sw=.25))
-    shrubs = [  # (x, y, r, tipo, flor)
-        (650, 650, 360, 'dark', None), (1300, 520, 260, 'olive', ['#8F78B8', '#A48CC9']),
-        (1350, 1350, 330, 'green', None), (600, 1500, 280, 'olive', ['#8F78B8', '#B19AD2']),
-        (5900, 480, 240, 'olive', ['#8F78B8']), (6600, 500, 250, 'dark', None), (7350, 480, 240, 'green', None),
-        (700, 10350, 380, 'dark', None), (1500, 10900, 330, 'olive', ['#8F78B8', '#A48CC9']),
-        (2500, 10250, 260, 'green', None), (900, 11350, 280, 'green', ['#F1E6C8']),
-        (2200, 11400, 300, 'dark', None), (5850, 11500, 260, 'olive', ['#8F78B8']),
-        (6600, 11500, 230, 'green', ['#E7A9A0']), (7400, 11480, 250, 'dark', None),
-        (5000, 10050, 220, 'lime', None), (3100, 11450, 240, 'olive', None),
+    # plantas reales (modelos Poly Haven CC0 renderizados en planta): (x, y, ancho mm, imagen)
+    shrubs = [
+        (650, 650, 800, 'shrub_03_top_0'), (1300, 520, 560, 'shrub_01_top_0'), (1350, 1350, 760, 'fern_02_top_0'),
+        (600, 1500, 620, 'shrub_01_top_8'), (1050, 1000, 420, 'shrub_02_top_1'),
+        (5900, 480, 520, 'shrub_01_top_1'), (6600, 500, 560, 'shrub_03_top_1'), (7350, 480, 520, 'shrub_01_top_7'),
+        (700, 10350, 860, 'fern_02_top_1'), (1500, 10900, 700, 'shrub_03_top_0'), (2500, 10250, 600, 'shrub_01_top_6'),
+        (900, 11350, 620, 'shrub_01_top_0'), (2200, 11400, 720, 'shrub_03_top_1'), (3100, 11450, 560, 'shrub_02_top_3'),
+        (5850, 11500, 560, 'shrub_01_top_8'), (6600, 11500, 640, 'fern_02_top_0'), (7400, 11480, 520, 'shrub_03_top_3'),
+        (5000, 10050, 520, 'shrub_01_top_1'), (1900, 10200, 420, 'shrub_02_top_0'), (4950, 11550, 420, 'shrub_02_top_1'),
+        (1750, 11650, 380, 'shrub_01_top_5'), (7700, 11300, 380, 'shrub_02_top_3'), (300, 1100, 380, 'shrub_01_top_4'),
+        (1600, 300, 380, 'shrub_01_top_2'),
     ]
-    grasses = [(1000, 1000), (300, 1100), (1600, 300), (6250, 650), (7000, 650), (1100, 9950), (1900, 10200),
-               (2950, 10000), (5250, 11400), (7700, 11300), (4950, 11550), (1750, 11650)]
     srng = random.Random(33)
-    for x, y in grasses:
-        out.append(grass(v, x, y, 170, srng, srng.choice(['#7C9450', '#93A35E', '#A39A62'])))
-    for x, y, r, kd, fl in shrubs:
-        s_, b_ = canopy(v, x, y, r, srng, kd, n=22, specks=10, flower=fl, lobes=(.18, .3), spread=.75)
-        out.append(path(v, affinity.translate(b_, K * 600, -K * 600), '#2A2014', .22) + s_)
+    cidj = clip(v, planters.buffer(-60, join_style=2))
+    pl = []
+    for x, y, w, nm in shrubs:
+        r_ = srng.uniform(0, 360)
+        pl.append(png(v, nm + '_sombra', x + K * 600, y - K * 600, w, r_, .7))
+        pl.append(png(v, nm, x, y, w, r_))
+    out.append(f'<g clip-path="url(#{cidj})">' + ''.join(pl) + '</g>')
     raw('R-JARDIN', ''.join(out))
 
     # ---- maderas, tapiz, piedra y acero
@@ -456,7 +480,7 @@ def build(G):
 
     # ---- arbol conservado (copa recortada al recinto)
     cid = clip(v, box(0, 0, W, L))
-    raw('R-ARBOL', f'<g clip-path="url(#{cid})" opacity="0.93">{tree_svg}</g>')
+    raw('R-ARBOL', f'<g clip-path="url(#{cid})">' + png(v, 'jacaranda_planta', *G['TREE'], TREE_W) + '</g>')
 
     build_section(G, add)
 
@@ -471,46 +495,18 @@ def build_section(G, add):
     # cielo y muro de fondo en elevacion
     out.append(path(s, box(0, 0, W, 5300), lin([(0, '#F5F1E7', 0), (1, '#CFDFDF', .75)], 0, 0, 0, 1)))
     back = box(T, 0, W - T, 3400)
-    stucco = speckle_pattern(['#C9B99C', '#FFFFFF', '#B8A78A'], 1.8, 14, 8, .03, .08)
     out.append(path(s, back, tex('estuco', s, 2000)) + path(s, back, lin([(0, '#FFFFFF', .2), (1, '#5A4A30', .12)], 0, 0, 0, 1)))
     out.append(path(s, box(T, 3330, W - T, 3400), '#CDBFA5', stroke='#8C8170', sw=.1))     # albardilla
     out.append(path(s, box(T, 3260, W - T, 3330), '#3A2C1C', .08))
     # jardinera del fondo y arbustos en elevacion
     for a, b, yb in ((T, 5400, 0), (5400, W - T, 0)):
         out.append(path(s, box(a, 0, b, 450), lin([(0, '#D9D2C4'), (1, '#BDB5A6')], 0, 0, 0, 1), stroke='#6E6658', sw=.12))
-    for x, r, kd, fl in ((700, 420, 'dark', None), (1500, 380, 'olive', ['#8F78B8']), (2350, 330, 'green', None),
-                         (5100, 300, 'lime', None), (5900, 330, 'olive', ['#8F78B8']), (6700, 300, 'green', ['#E7A9A0']),
-                         (7450, 330, 'dark', None)):
-        sv, _ = canopy(s, x, 450 + r * .7, r, rng, kd, n=20, specks=4, ell=(1.3, .75), light=(-1, 1),
-                       flower=fl, lobes=(.18, .28), spread=.8)
-        out.append(f'<g opacity=".55">{sv}</g>')
-    # arbol: tronco y ramas con corteza
-    bark = lin([(0, '#4A3626'), (.35, '#8A6A4D'), (.6, '#6E523A'), (1, '#3E2D20')], 0, 0, 1, 0)
-    def limb(x0, y0, x1, y1, w0, w1):
-        a = math.atan2(y1 - y0, x1 - x0) + math.pi / 2
-        c, sn = math.cos(a), math.sin(a)
-        pts = [(x0 + c * w0, y0 + sn * w0), (x1 + c * w1, y1 + sn * w1), (x1 - c * w1, y1 - sn * w1),
-               (x0 - c * w0, y0 - sn * w0)]
-        return f'<path d="{poly_d(s, pts, True)}" fill="{bark}" stroke="#2E2218" stroke-width=".1"/>'
-    tr = []
-    tr.append(limb(4000, 450, 3990, 2350, 230, 160))
-    tr.append(path(s, Polygon([(3700, 450), (4300, 450), (4180, 620), (3820, 620)]), bark))  # base ensanchada
-    brng = random.Random(4)
-    def branch(x, y, ang, ln, w, depth):
-        x2, y2 = x + ln * math.cos(ang), y + ln * math.sin(ang)
-        tr.append(limb(x, y, x2, y2, w, w * .62))
-        if depth:
-            for da in (-.42, .38):
-                branch(x2, y2, ang + da + brng.uniform(-.15, .15), ln * brng.uniform(.62, .78), w * .6, depth - 1)
-    for ang, ln in ((math.radians(132), 950), (math.radians(94), 850), (math.radians(52), 1000)):
-        branch(3990, 2300, ang, ln, 150, 2)
-    for i in range(14):  # textura de corteza
-        yy = 600 + i * 120
-        tr.append(f'<path d="{poly_d(s, [(3860 + brng.uniform(0, 60), yy), (3900 + brng.uniform(0, 80), yy + 90)])}" stroke="#2E2218" stroke-width=".06" stroke-opacity=".5"/>')
-    out.append(''.join(tr))
-    cv, cb = canopy(s, 4000, 3720, 2250, random.Random(21), 'green', n=170, specks=12, ell=(1.12, .5),
-                    light=(-1, 1), lobes=(.08, .14), spread=.92, branches='')
-    out.append(f'<g opacity="0.95">{cv}</g>')
+    # plantas del fondo y jacaranda en elevacion (modelos Poly Haven CC0, vista lateral ortogonal)
+    for x, w, nm in ((650, 900, 'fern_02_side_0'), (1450, 600, 'shrub_01_side_1'), (2300, 760, 'shrub_02_side_0'),
+                     (5150, 560, 'shrub_01_side_8'), (5900, 860, 'fern_02_side_1'), (6750, 640, 'shrub_02_side_1'),
+                     (7450, 560, 'shrub_01_side_7')):
+        out.append(png(s, nm, x, 450, w, op=.8, ay=1))
+    out.append(png(s, 'jacaranda_alzado', 4000, 440, 5200, ax=.53, ay=1))
     raw('R-S-CIELO', ''.join(out))
 
     # suelo: tierra y pavimento

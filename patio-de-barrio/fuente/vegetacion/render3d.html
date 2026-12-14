@@ -1,0 +1,42 @@
+<!DOCTYPE html><html><body style="margin:0;background:transparent">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const model = q.get('m'), view = q.get('v'), size = +q.get('s') || 1600;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(size, size); renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xf4f1e6, 0x4a4030, 1.1));
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.6); scene.add(sun); scene.add(sun.target);
+new GLTFLoader().load(`models/${model}/${model}_1k.gltf`, g => {
+  const o = g.scene; scene.add(o);
+  o.traverse(c => { if (c.isMesh) { c.castShadow = c.receiveShadow = true;
+    const ms = Array.isArray(c.material) ? c.material : [c.material];
+    ms.forEach(m => { m.side = THREE.DoubleSide; if (m.map && m.alphaTest === 0 && m.transparent) { m.alphaTest = .5; m.transparent = false; } }); } });
+  const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  const r = Math.max(sz.x, sz.y, sz.z) * 0.52;
+  let cam;
+  if (view === 'top') {
+    const h = Math.max(sz.x, sz.z) * 0.52;
+    cam = new THREE.OrthographicCamera(-h, h, h, -h, 0.1, 1000);
+    cam.position.set(c.x, b.max.y + 50, c.z); cam.up.set(0, 0, -1); cam.lookAt(c.x, c.y, c.z);
+    sun.position.set(c.x - 30, b.max.y + 40, c.z - 30);
+    window.__scale = { half: h, sx: sz.x, sy: sz.y, sz: sz.z };
+  } else {
+    const h = Math.max(sz.x, sz.y) * 0.52;
+    cam = new THREE.OrthographicCamera(-h, h, h, -h, 0.1, 1000);
+    cam.position.set(c.x, c.y, b.max.z + 50); cam.lookAt(c.x, c.y, c.z);
+    sun.position.set(c.x - 30, c.y + 40, c.z + 25);
+    window.__scale = { half: h, sx: sz.x, sy: sz.y, sz: sz.z, ymin: b.min.y, cy: c.y };
+  }
+  sun.target.position.copy(c);
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 1; sc.far = 300;
+  sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005;
+  renderer.render(scene, cam); window.__done = true;
+}, undefined, e => { window.__err = String(e); });
+</script></body></html>
