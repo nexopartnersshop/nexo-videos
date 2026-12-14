@@ -8,26 +8,29 @@ Es una propuesta especulativa de interiorismo para un bar de hamburguesas y cerv
 | `BarLaBirra_A01.pdf` / `.svg` / `.dxf` | Versión técnica en línea: PDF vectorial y DXF en mm a escala real |
 | `BarLaBirra_A01_color.pdf` / `.svg` | Versión ilustrada con texturas, vegetación y sombras |
 | `*_vista_previa.png` | Vistas previas a 2× |
-| `control_geometrico.txt` | Controles automáticos (107) y superficies calculadas |
+| `control_geometrico.txt` | Controles automáticos (174) y superficies calculadas |
 
-## Programa
-El recinto supuesto mide 10 × 18 m entre medianeros. Se ordena así, desde la calle hacia el fondo:
+## Programa (v02)
+El recinto supuesto mide 10 × 24 m entre medianeros. Se ordena así, desde la calle hacia el fondo:
 
-1. **Terraza.** Tiene un olivo en jardinera fija y un deck con toldo retráctil. Todo el mobiliario es móvil: 8 mesas plegables de 0,70 × 0,70 y 16 sillas apilables. Al cierre se guarda en la **bodega de terraza**, junto al acceso: un rack para 8 mesas y 2 pilas de 8 sillas. Después se recoge el toldo y se cierra la reja plegable del acceso.
+1. **Terraza.** Tiene un olivo en jardinera fija y un deck con toldo retráctil. Todo el mobiliario es móvil: 6 mesas plegables y 20 sillas apilables. Al cierre se guarda en la **bodega de terraza**, junto al acceso, y se cierra la reja plegable.
 2. **Comedor y barra.**
-   - La caja está en la cabecera de la barra: allí se pide, se paga y se retira el take-away.
-   - La barra tiene choperas, con una cámara de barriles bajo la contrabarra.
-   - Hay una mesa comunitaria con pisos altos y 4 boxes tapizados en cuero.
-   - Una ruta de 1,50 m lleva desde el acceso hasta los baños.
-3. **Cocina lineal.**
-   - El recorrido es: cámara › mesón refrigerado › plancha y freidoras › armado › emplatado › pasaplatos.
-   - La vajilla sucia entra por una ventana de retiro, aparte del pasaplatos.
-4. **Apoyo.** Cámara de frío, bodega, vestidor y WC de personal. El abastecimiento entra por la calle de servicio y el patio, y no cruza el comedor.
-5. **Baños.** Un baño universal, con círculo de giro de Ø1,50 verificado, y un WC.
+   - **Barra:** mide 10 m. La caja está en la cabecera y el extremo final es la estación de garzones. Los barriles van en una cámara bajo la contrabarra.
+   - **Mesas:** 12 mesas fijas de 4 personas (1,10 × 0,80) con pedestal anclado al piso, en filas cada 2,10 m.
+   - **Boxes:** 7 boxes en cuero.
+   - **Circulación:** una ruta de 1,50 m lleva desde el acceso hasta los baños.
+3. **Cocina lineal, apoyo y patio de servicio.** El abastecimiento y los residuos no cruzan el comedor.
+4. **Baños.** Un baño universal y un WC. Con este aforo hay que verificar la dotación exigida por la OGUC, que probablemente obliga a ampliarlos.
 
-Son 53 puestos: 7 en la barra, 14 en la mesa comunitaria, 16 en los boxes y 16 en la terraza. La relación comedor / producción es de 61 / 39.
+**Capacidad:** 110 puestos sentados: 14 en la barra, 48 en mesas, 28 en boxes y 20 en la terraza.
 
-**Cumplimiento normativo.** La lámina no afirma cumplir la OGUC, el DS 50 ni el reglamento sanitario. Esos puntos quedan como verificaciones pendientes.
+**Lámina:**
+- planta a 1:100;
+- corte A–A transversal a 1:50, con el mobiliario en detalle;
+- corte B–B longitudinal a 1:100;
+- diagrama de flujos a 1:400.
+
+**Cumplimiento normativo:** la lámina no afirma cumplir la OGUC, el DS 50 ni el reglamento sanitario. Esos puntos quedan como verificaciones pendientes.
 
 ## Regenerar
 ```
