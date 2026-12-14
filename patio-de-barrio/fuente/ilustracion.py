@@ -395,7 +395,7 @@ def build(G):
     raw('R-SOMBRAS-ALTAS', path(v, H.buffer(60), sh, .06) + path(v, H, sh, .18))
     cid0 = clip(v, floor)
     raw('R-SOMBRAS-ALTAS', f'<g clip-path="url(#{cid0})">' +
-        png(v, 'jacaranda_planta_sombra', tx + K * 4200, ty - K * 4200, TREE_W, op=.8) + '</g>')
+        png(v, 'jacaranda_planta_sombra', tx + K * 4200, ty - K * 4200, TREE_W, op=.55) + '</g>')
 
     # ---- jardineras: borde de hormigón + tierra/mulch + plantas
     curb = '#CFC8BA'
@@ -480,7 +480,7 @@ def build(G):
 
     # ---- arbol conservado (copa recortada al recinto)
     cid = clip(v, box(0, 0, W, L))
-    raw('R-ARBOL', f'<g clip-path="url(#{cid})">' + png(v, 'jacaranda_planta', *G['TREE'], TREE_W) + '</g>')
+    raw('R-ARBOL', f'<g clip-path="url(#{cid})">' + png(v, 'jacaranda_planta', *G['TREE'], TREE_W, op=.55) + '</g>')
 
     build_section(G, add)
 
@@ -506,7 +506,7 @@ def build_section(G, add):
                      (5150, 560, 'shrub_01_side_8'), (5900, 860, 'fern_02_side_1'), (6750, 640, 'shrub_02_side_1'),
                      (7450, 560, 'shrub_01_side_7')):
         out.append(png(s, nm, x, 450, w, op=.8, ay=1))
-    out.append(png(s, 'jacaranda_alzado', 4000, 440, 5200, ax=.53, ay=1))
+    out.append(png(s, 'jacaranda_alzado', 4000, 440, 5200, op=.45, ax=.53, ay=1))
     raw('R-S-CIELO', ''.join(out))
 
     # suelo: tierra y pavimento
